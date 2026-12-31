@@ -1,4 +1,6 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { test } from "node:test"
 import { compile } from "../src/compile.js"
 import { format } from "../src/format.js"
@@ -59,3 +61,10 @@ for (const name of ["flows.nivo", "declarations.nivo"]) {
         assert.equal(format(indented).text, format(format(indented).text).text)
     })
 }
+
+test("the tour of the README compiles and is laid out as fmt lays it", () => {
+    const readme = readFileSync(join(import.meta.dirname, "..", "..", "README.md"), "utf8").replace(/\r\n/gu, "\n")
+    const tour = [...readme.matchAll(/```nivo\n([\s\S]*?)```/gu)].map((each) => each[1]).join("\n")
+    assert.deepEqual(compile(tour).diagnostics, [])
+    assert.equal(format(tour).text, tour)
+})

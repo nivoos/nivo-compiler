@@ -21,12 +21,17 @@ const DEFAULTS: ts.CompilerOptions = {
     resolveJsonModule: true,
 }
 
+/** The `tsconfig.json` of the folder, or the nearest one above it. One from above gives its options only, not its list of files. */
 const configOf = (root: string): { readonly options: ts.CompilerOptions; readonly files: ReadonlyArray<string> | undefined } => {
-    const path = join(root, "tsconfig.json")
-    if (!existsSync(path)) return { options: DEFAULTS, files: undefined }
-    const read = ts.readConfigFile(path, ts.sys.readFile)
-    const parsed = ts.parseJsonConfigFileContent(read.config ?? {}, ts.sys, root)
-    return { options: parsed.options, files: parsed.fileNames }
+    for (let folder = root; ; folder = dirname(folder)) {
+        const path = join(folder, "tsconfig.json")
+        if (existsSync(path)) {
+            const read = ts.readConfigFile(path, ts.sys.readFile)
+            const parsed = ts.parseJsonConfigFileContent(read.config ?? {}, ts.sys, folder)
+            return { options: parsed.options, files: folder === root ? parsed.fileNames : undefined }
+        }
+        if (dirname(folder) === folder) return { options: DEFAULTS, files: undefined }
+    }
 }
 
 export const check = (folder: string): Diagnostic[] => {

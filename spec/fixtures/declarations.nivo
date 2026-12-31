@@ -73,7 +73,7 @@ openai-key SpaChat {
 }
 
 local-embeddings SpaEmbeddings {
-    baseUrl    = "http://127.0.0.1:11434/v1"
+    baseUrl    = "https://embeddings.example/v1"
     model      = "embedding-model"
     dimensions = 1024
     key        = secret("SPA_EMBEDDINGS_KEY")

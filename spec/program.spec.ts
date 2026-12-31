@@ -104,3 +104,8 @@ test("a command that cannot be read ends with 2", () => {
     assert.equal(call(["check", "no-such-folder-here"]).code, 2)
     assert.equal(call(["--help"]).code, 0)
 })
+
+test("check takes the options of a tsconfig.json above the folder", () => {
+    const root = folderOf({ "tsconfig.json": '{ "compilerOptions": { "strict": false, "types": [] } }', "src/a.nivo": "export const x: string = null\n" })
+    assert.deepEqual(call(["check", join(root, "src")]), { code: 0, text: "no faults" })
+})
