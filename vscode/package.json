@@ -1,0 +1,33 @@
+{
+  "name": "nivo-language",
+  "displayName": "NIVO language",
+  "description": "Highlighting, snippets and fault reporting for .nivo files",
+  "version": "0.1.0",
+  "publisher": "nivoos",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Programming Languages", "Snippets", "Linters"],
+  "main": "./extension.js",
+  "activationEvents": ["onLanguage:nivo"],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Faults are reported only in a trusted workspace, because reporting them runs the compiler.",
+      "restrictedConfigurations": ["nivo.compilerPath"]
+    }
+  },
+  "contributes": {
+    "languages": [{ "id": "nivo", "aliases": ["NIVO", "nivo"], "extensions": [".nivo"], "configuration": "./language-configuration.json" }],
+    "grammars": [{ "language": "nivo", "scopeName": "source.nivo", "path": "./syntaxes/nivo.tmLanguage.json", "embeddedLanguages": { "meta.embedded.block.typescript": "typescript" } }],
+    "snippets": [{ "language": "nivo", "path": "./snippets/nivo.json" }],
+    "configuration": {
+      "title": "NIVO",
+      "properties": {
+        "nivo.compilerPath": { "type": "string", "default": "", "scope": "machine-overridable", "description": "Folder of the built nivo-compiler. Empty: the one in node_modules, else the one this extension lies in." }
+      }
+    },
+    "configurationDefaults": { "[nivo]": { "editor.tabSize": 4, "editor.insertSpaces": true } }
+  },
+  "scripts": { "test": "node --test spec/*.spec.cjs" }
+}

@@ -1,0 +1,451 @@
+{
+  "name": "NIVO",
+  "scopeName": "source.nivo",
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#plain-ts"
+    },
+    {
+      "include": "#code-line"
+    },
+    {
+      "include": "#code-block"
+    },
+    {
+      "include": "#namespace"
+    },
+    {
+      "include": "#use"
+    },
+    {
+      "include": "#declaration"
+    },
+    {
+      "include": "#step-head"
+    },
+    {
+      "include": "#trigger"
+    },
+    {
+      "include": "#take"
+    },
+    {
+      "include": "#section"
+    },
+    {
+      "include": "#road"
+    },
+    {
+      "include": "#field"
+    },
+    {
+      "include": "#row"
+    },
+    {
+      "include": "#member"
+    },
+    {
+      "include": "#value"
+    },
+    {
+      "include": "#punctuation"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.nivo",
+          "match": "^\\s*#.*$"
+        },
+        {
+          "name": "comment.line.double-slash.nivo",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.nivo",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "plain-ts": {
+      "begin": "^(export|import|const|let|function|interface|type(?=\\s+[\\w$]+\\s*[=<]))\\b",
+      "beginCaptures": {
+        "1": {
+          "name": "storage.type.ts"
+        }
+      },
+      "while": "^(?=$|\\s|[\\])}|&])",
+      "contentName": "meta.embedded.block.typescript",
+      "patterns": [
+        {
+          "include": "source.ts"
+        }
+      ]
+    },
+    "code-line": {
+      "match": "^\\s*([\\w-]+)(\\()([^()]*)(\\))\\s*(\\{)(.*)(\\})\\s*$",
+      "captures": {
+        "1": {
+          "name": "entity.name.function.nivo"
+        },
+        "2": {
+          "name": "punctuation.definition.parameters.nivo"
+        },
+        "3": {
+          "name": "variable.parameter.nivo"
+        },
+        "4": {
+          "name": "punctuation.definition.parameters.nivo"
+        },
+        "5": {
+          "name": "punctuation.section.block.begin.nivo"
+        },
+        "6": {
+          "name": "meta.embedded.block.typescript",
+          "patterns": [
+            {
+              "include": "source.ts"
+            }
+          ]
+        },
+        "7": {
+          "name": "punctuation.section.block.end.nivo"
+        }
+      }
+    },
+    "code-block": {
+      "begin": "^(\\s*)([\\w-]+)(\\()([^()]*)(\\))\\s*(\\{)\\s*$",
+      "beginCaptures": {
+        "2": {
+          "name": "entity.name.function.nivo"
+        },
+        "3": {
+          "name": "punctuation.definition.parameters.nivo"
+        },
+        "4": {
+          "name": "variable.parameter.nivo"
+        },
+        "5": {
+          "name": "punctuation.definition.parameters.nivo"
+        },
+        "6": {
+          "name": "punctuation.section.block.begin.nivo"
+        }
+      },
+      "while": "^(?!\\1\\}\\s*$)",
+      "contentName": "meta.embedded.block.typescript",
+      "patterns": [
+        {
+          "include": "source.ts"
+        }
+      ]
+    },
+    "namespace": {
+      "match": "^\\s*(namespace)\\s+(\\S+)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.nivo"
+        },
+        "2": {
+          "name": "entity.name.namespace.nivo"
+        }
+      }
+    },
+    "use": {
+      "begin": "^\\s*(use)(\\s+type)?\\b",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.import.nivo"
+        },
+        "2": {
+          "name": "keyword.control.import.nivo"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "name": "keyword.control.from.nivo",
+          "match": "\\b(as|from)\\b"
+        },
+        {
+          "name": "string.quoted.double.nivo",
+          "match": "\"[^\"]*\""
+        },
+        {
+          "name": "variable.other.readwrite.alias.nivo",
+          "match": "[A-Za-z_$][\\w$]*"
+        },
+        {
+          "name": "punctuation.separator.comma.nivo",
+          "match": ","
+        }
+      ]
+    },
+    "declaration": {
+      "match": "^\\s*(workspace|department|room|policy|user|agent|tab|workbench|figure|button|app|metric|number-tile|figure-tile|series-tile|list-tile|harness|journey|website|task|route|account|document|agent-document|image|pack|mcp|shell-tool|machine|virtual-machine|funnel|experiment|event|records|openai-key|anthropic-key|openrouter-key|deepseek-key|qwen-key|local-embeddings|object|type|cell|form-cell|workflow|package|test)\\s+([A-Za-z_$][\\w$-]*)(?:\\s+(of)\\s+([A-Za-z_$][\\w$-]*))?\\s*(?=\\{)",
+      "captures": {
+        "1": {
+          "name": "storage.type.nivo"
+        },
+        "2": {
+          "name": "entity.name.type.class.nivo"
+        },
+        "3": {
+          "name": "keyword.control.of.nivo"
+        },
+        "4": {
+          "name": "entity.name.type.class.nivo"
+        }
+      }
+    },
+    "step-head": {
+      "match": "^\\s*(step|if|after|switch|ask|form|wait|loop|call|parallel|run|end)\\s+([A-Za-z_$][\\w$-]*)\\s*(?=\\{|=)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.nivo"
+        },
+        "2": {
+          "name": "entity.name.function.step.nivo"
+        }
+      }
+    },
+    "trigger": {
+      "patterns": [
+        {
+          "begin": "^\\s*(on)\\s+(event|schedule|command|webhook)\\b",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.nivo"
+            },
+            "2": {
+              "name": "support.type.trigger.nivo"
+            }
+          },
+          "end": "(?=\\s\\{)|$",
+          "patterns": [
+            {
+              "include": "source.ts#expression"
+            }
+          ]
+        },
+        {
+          "begin": "^\\s*(on\\s+becomes|becomes)\\s+([A-Za-z_$][\\w$-]*)\\s+(when)\\b",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.nivo"
+            },
+            "2": {
+              "name": "entity.name.type.nivo"
+            },
+            "3": {
+              "name": "keyword.control.nivo"
+            }
+          },
+          "end": "(?=\\{\\s*(?:\\}|map\\b[^}]*\\})?\\s*$)",
+          "contentName": "meta.embedded.block.typescript",
+          "patterns": [
+            {
+              "include": "source.ts#expression"
+            }
+          ]
+        }
+      ]
+    },
+    "take": {
+      "match": "^\\s*(take)\\s+([A-Za-z_$][\\w$-]*)\\s*(?=\\{)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.nivo"
+        },
+        "2": {
+          "name": "entity.name.type.nivo"
+        }
+      }
+    },
+    "section": {
+      "match": "^\\s*(state|door|input|output|settings|data|body|model|fallback|ai|package|[A-Za-z_$][\\w$-]*)\\s*(?=\\{)",
+      "captures": {
+        "1": {
+          "name": "keyword.other.section.nivo"
+        }
+      }
+    },
+    "road": {
+      "match": "^\\s*(\"[^\"]*\"|[\\w-]+)\\s*(->)\\s*([\\w-]+)",
+      "captures": {
+        "1": {
+          "name": "constant.other.case.nivo"
+        },
+        "2": {
+          "name": "keyword.operator.road.nivo"
+        },
+        "3": {
+          "name": "entity.name.function.step.nivo"
+        }
+      }
+    },
+    "field": {
+      "patterns": [
+        {
+          "match": "^\\s*(field|relation)\\s+([A-Za-z_$][\\w$-]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.field.nivo"
+            },
+            "2": {
+              "name": "variable.other.property.nivo"
+            }
+          }
+        },
+        {
+          "name": "storage.modifier.nivo",
+          "match": "(?<=\\})\\s*\\b(indexed|unique)\\b(?:\\s+(?:indexed|unique))*"
+        }
+      ]
+    },
+    "row": {
+      "match": "^\\s*(row|choice|start|end)\\b(?=\\s*[\\{\\w])",
+      "captures": {
+        "1": {
+          "name": "keyword.other.nivo"
+        }
+      }
+    },
+    "member": {
+      "match": "^\\s*([A-Za-z_$][\\w$-]*)\\s*(?==(?![=>]))",
+      "captures": {
+        "1": {
+          "name": "variable.other.property.nivo"
+        }
+      }
+    },
+    "value": {
+      "begin": "(=)(?![=>])[ \\t]*",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.operator.assignment.nivo"
+        }
+      },
+      "end": "$",
+      "contentName": "meta.embedded.block.typescript",
+      "patterns": [
+        {
+          "name": "constant.numeric.duration.nivo",
+          "match": "\\b\\d+[smhd]\\b"
+        },
+        {
+          "include": "#object"
+        },
+        {
+          "include": "source.ts#expression"
+        }
+      ]
+    },
+    "object": {
+      "begin": "\\{",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.block.ts"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.block.ts"
+        }
+      },
+      "patterns": [
+        {
+          "match": "([A-Za-z_$][\\w$]*)\\s*(:)",
+          "captures": {
+            "1": {
+              "name": "meta.object-literal.key.ts"
+            },
+            "2": {
+              "name": "punctuation.separator.key-value.ts"
+            }
+          }
+        },
+        {
+          "name": "constant.numeric.duration.nivo",
+          "match": "\\b\\d+[smhd]\\b"
+        },
+        {
+          "include": "#object"
+        },
+        {
+          "name": "punctuation.separator.comma.ts",
+          "match": ","
+        },
+        {
+          "include": "source.ts#expression"
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "begin": "\\{(?!\\s*$)",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.block.ts"
+            }
+          },
+          "end": "\\}|$",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.block.ts"
+            }
+          },
+          "contentName": "meta.embedded.block.typescript",
+          "patterns": [
+            {
+              "match": "([A-Za-z_$][\\w$]*)\\s*(:)",
+              "captures": {
+                "1": {
+                  "name": "meta.object-literal.key.ts"
+                },
+                "2": {
+                  "name": "punctuation.separator.key-value.ts"
+                }
+              }
+            },
+            {
+              "include": "#member-inline"
+            },
+            {
+              "include": "#object"
+            },
+            {
+              "name": "punctuation.separator.comma.ts",
+              "match": ","
+            },
+            {
+              "include": "source.ts#expression"
+            }
+          ]
+        },
+        {
+          "name": "punctuation.section.block.nivo",
+          "match": "[{}]"
+        }
+      ]
+    },
+    "member-inline": {
+      "match": "\\b([A-Za-z_$][\\w$-]*)\\s*(=)(?![=>])",
+      "captures": {
+        "1": {
+          "name": "variable.other.property.nivo"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.nivo"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "workflow": {
+    "prefix": "workflow",
+    "description": "A workflow with one step and its end",
+    "body": [
+      "workflow ${1:my-workflow} {",
+      "    version = 1",
+      "    title = { vi: \"${2}\", en: \"${3}\" }",
+      "    description = { vi: \"${4}\", en: \"${5}\" }",
+      "    icon = \"${6:record}\"",
+      "    subject = Subject.each",
+      "    state {",
+      "        ${7:name} = text(1, 120)",
+      "    }",
+      "",
+      "    step ${8:first} {",
+      "        title = { vi: \"${9}\", en: \"${10}\" }",
+      "        call = ${11:SomeCell} { ${7:name}: state.${7:name} }",
+      "        next = ${12:done}",
+      "    }",
+      "",
+      "    end ${12:done} = { vi: \"${13}\", en: \"${14}\" }",
+      "}",
+      "$0"
+    ]
+  },
+  "step": {
+    "prefix": "step",
+    "description": "A step with its own code",
+    "body": [
+      "step ${1:name} {",
+      "    title = { vi: \"${2}\", en: \"${3}\" }",
+      "    cell = ${4:cell-name}",
+      "    version = 1",
+      "    input {",
+      "        ${5:value} = state.${6:value}",
+      "    }",
+      "    output {",
+      "        ${7:done} = bool()",
+      "    }",
+      "    reads = []",
+      "",
+      "    run(input, reach) {",
+      "        ${0:return { done: true \\}}",
+      "    }",
+      "",
+      "    next = ${8:next-step}",
+      "}"
+    ]
+  },
+  "if": {
+    "prefix": "if",
+    "description": "Two roads",
+    "body": [
+      "if ${1:name} {",
+      "    title = { vi: \"${2}\", en: \"${3}\" }",
+      "    when = state.${4:value}",
+      "    yes -> ${5:one} { vi: \"${6}\", en: \"${7}\" }",
+      "    no -> ${8:other} { vi: \"${9}\", en: \"${10}\" }",
+      "}$0"
+    ]
+  },
+  "switch": {
+    "prefix": "switch",
+    "description": "One road for each value",
+    "body": [
+      "switch ${1:name} {",
+      "    title = { vi: \"${2}\", en: \"${3}\" }",
+      "    value = state.${4:read.kind}",
+      "    ${5:first} -> ${6:step}",
+      "    otherwise -> ${7:other}",
+      "}$0"
+    ]
+  },
+  "ask": {
+    "prefix": "ask",
+    "description": "Ask a person, with a time limit",
+    "body": [
+      "ask ${1:name} {",
+      "    title = { vi: \"${2}\", en: \"${3}\" }",
+      "    choice ${4:yes} = { vi: \"${5}\", en: \"${6}\" }",
+      "    choice ${7:no} = { vi: \"${8}\", en: \"${9}\" }",
+      "    row { vi: \"${10}\", en: \"${11}\" } = state.${12:value}",
+      "    timeout = ${13:2h}",
+      "    next = ${14:after-name}",
+      "}$0"
+    ]
+  },
+  "after": {
+    "prefix": "after",
+    "description": "Where each end of a step goes",
+    "body": [
+      "after ${1:after-name} {",
+      "    title = { vi: \"${2}\", en: \"${3}\" }",
+      "    of = ${4:name}",
+      "    done -> ${5:step}",
+      "    declined -> ${6:declined}",
+      "    timeout -> ${7:late}",
+      "}$0"
+    ]
+  },
+  "loop": {
+    "prefix": "loop",
+    "description": "Repeat for each item of a list",
+    "body": [
+      "loop ${1:each-item} {",
+      "    title = { vi: \"${2}\", en: \"${3}\" }",
+      "    over = state.${4:list}",
+      "    item = ${5:current}",
+      "    max = ${6:20}",
+      "    body = ${7:first-of-round}",
+      "    next = ${8:finished}",
+      "}$0"
+    ]
+  },
+  "wait": {
+    "prefix": "wait",
+    "description": "Wait for a fact, with a time limit",
+    "body": [
+      "wait ${1:name} {",
+      "    title = { vi: \"${2}\", en: \"${3}\" }",
+      "    becomes ${4:Record} when record.values.${5:done} {}",
+      "    timeout = ${6:2d}",
+      "    next = ${7:after-name}",
+      "}$0"
+    ]
+  },
+  "object": {
+    "prefix": "object",
+    "description": "A table",
+    "body": [
+      "object ${1:Name} {",
+      "    title = { vi: \"${2}\", en: \"${3}\" }",
+      "",
+      "    field ${4:code} { vi: \"${5}\", en: \"${6}\" } unique = text(1, 40)",
+      "    field ${7:status} { vi: \"${8}\", en: \"${9}\" } indexed {",
+      "        open = { vi: \"${10}\", en: \"${11}\" }",
+      "        done = { vi: \"${12}\", en: \"${13}\" }",
+      "    }",
+      "}$0"
+    ]
+  },
+  "agent": {
+    "prefix": "agent",
+    "description": "An agent of the workspace",
+    "body": [
+      "agent ${1:Name} {",
+      "    version = 1",
+      "    title = { vi: \"${2}\", en: \"${3}\" }",
+      "    role = { vi: \"${4}\", en: \"${5}\" }",
+      "    workflows = [${6}]",
+      "    providers = [${7}]",
+      "    cardFigures = [",
+      "        { key: \"a\", label: { vi: \"${8}\", en: \"${9}\" }, metric: ${10:Metric}, goodWhen: \"up\" },",
+      "        { key: \"b\", label: { vi: \"${11}\", en: \"${12}\" }, metric: ${10:Metric}, goodWhen: \"up\" },",
+      "        { key: \"c\", label: { vi: \"${13}\", en: \"${14}\" }, metric: ${10:Metric}, goodWhen: \"up\" },",
+      "    ]",
+      "}$0"
+    ]
+  },
+  "workspace": {
+    "prefix": "workspace",
+    "description": "The workspace a package sets up",
+    "body": [
+      "workspace ${1:Name} {",
+      "    title = { vi: \"${2}\", en: \"${3}\" }",
+      "    locale = { timeZone: \"${4:Asia/Ho_Chi_Minh}\", language: \"${5:vi}\" }",
+      "    departments = [${6}]",
+      "    agents = [${7}]",
+      "    objects = [${8}]",
+      "}$0"
+    ]
+  }
+}
