@@ -12,8 +12,8 @@ export interface Context {
     readonly source: Source
     readonly out: Out
     readonly namespace: string | undefined
-    /** Every top-level name of the generated file, so that two things never take one. */
-    readonly taken: Set<string>
+    /** Every top-level name of the generated file and where it was taken, so that two things never take one. */
+    readonly taken: Map<string, number>
 }
 
 /** One member of an object literal to be written. */
@@ -30,10 +30,14 @@ export const entry = (key: string, at: number, value: ReadonlyArray<Piece> | str
 })
 
 export const claim = (context: Context, name: Name | { readonly text: string; readonly at: number }, as = name.text): void => {
-    if (context.taken.has(as)) {
-        context.source.report(name.at, Code.NameClash, `the name \`${as}\` is taken twice in this file: give one of them another name`)
+    const first = context.taken.get(as)
+    if (first === undefined) {
+        context.taken.set(as, name.at)
+        return
     }
-    context.taken.add(as)
+    const line = context.source.position(first).line
+    const written = context.source.text.slice(context.source.lineStart(line - 1), context.source.lineEnd(line - 1)).trim().replace(/\s*\{$/u, "")
+    context.source.report(name.at, Code.NameClash, `\`${name.text}\` and \`${written}\` (line ${line}) both become \`${as}\` in TypeScript: give one of them another name`)
 }
 
 /** A name that may stand as a TypeScript identifier. */

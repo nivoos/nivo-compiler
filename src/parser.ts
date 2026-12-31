@@ -121,6 +121,7 @@ class Parser {
     /** The members of an open block, up to its `}`. */
     private members(head: Line, depth: number): Node[] {
         const out: Node[] = []
+        let indented = false
         for (;;) {
             const line = this.line()
             if (line === undefined) {
@@ -138,6 +139,13 @@ class Parser {
                 this.consume(line.at)
                 return out
             }
+            // In a block whose members were indented, a new block back at the head's own indentation means the `}` was forgotten.
+            if (indented && line.indent <= head.indent && /^[a-z][\w-]*\s+[A-Za-z_$][\w$-]*(?:\s+of\s+[\w$]+)?\s*\{$/u.test(line.text)) {
+                if (!this.unclosedReported) this.source.report(head.at, Code.UnclosedBlock, "this block is not closed: a `}` is missing")
+                this.unclosedReported = true
+                return out
+            }
+            indented ||= line.indent > head.indent
             const node = this.member(line, depth)
             if (node !== undefined) out.push(node)
         }

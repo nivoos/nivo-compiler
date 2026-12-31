@@ -109,3 +109,19 @@ test("check takes the options of a tsconfig.json above the folder", () => {
     const root = folderOf({ "tsconfig.json": '{ "compilerOptions": { "strict": false, "types": [] } }', "src/a.nivo": "export const x: string = null\n" })
     assert.deepEqual(call(["check", join(root, "src")]), { code: 0, text: "no faults" })
 })
+
+test("one real fault does not bring type faults after it, in its file or in those that use it", () => {
+    const root = folderOf({
+        ...STUB,
+        "rights.nivo": 'policy Refunds {\n    title = { en: "Refunds" }\n\npolicy Other {\n    title = { en: "Other" }\n}\n',
+        "all.nivo": 'use Refunds, Other from "./rights.nivo"\nexport const ALL: ReadonlyArray<number> = [Refunds, Other]\n',
+    })
+    const got = call(["check", root])
+    assert.equal(got.code, 1)
+    assert.match(got.text, /^rights\.nivo:1:1 NV103 .*\n1 fault\ntypes are checked once these are mended$/u)
+})
+
+test("a value read before it is written is told at its line", () => {
+    const root = folderOf({ ...STUB, "a.nivo": 'policy P {\n    title   = { en: "P" }\n    extends = LATER\n}\nexport const LATER = ["staff"]\n' })
+    assert.match(call(["check", root]).text, /^a\.nivo:3:15 TS2448 /mu)
+})

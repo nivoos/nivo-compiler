@@ -113,3 +113,9 @@ test("a fault reads as file:line:column code message", () => {
 test("windows line ends and a byte order mark", () => {
     assert.deepEqual(faults('\uFEFFagent A {\r\n    version = 1\r\n}\r\n'), [])
 })
+
+test("a name taken twice says by which two blocks", () => {
+    const [first, ...rest] = compile('type Published {\n    a = bool()\n}\nworkflow w {\n    end published = { en: "P" }\n    step a {\n        title = { en: "A" }\n        call = K {}\n        next = published\n    }\n}\n').diagnostics
+    assert.equal(rest.length, 0)
+    assert.equal(first?.message, "`published` and `type Published` (line 1) both become `Published` in TypeScript: give one of them another name")
+})

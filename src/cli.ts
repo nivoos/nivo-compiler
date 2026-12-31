@@ -41,9 +41,11 @@ const compileCommand = (args: ReadonlyArray<string>, streams: Streams): number =
 const checkCommand = (args: ReadonlyArray<string>, streams: Streams): number => {
     const [folder, ...more] = args
     if (folder === undefined || more.length > 0) return usage(streams)
-    const diagnostics = check(folder)
+    const { diagnostics, typed } = check(folder)
     if (diagnostics.length === 0) streams.out("no faults")
-    return tell(streams, diagnostics)
+    const code = tell(streams, diagnostics)
+    if (!typed) streams.err("types are checked once these are mended")
+    return code
 }
 
 const formatCommand = (args: ReadonlyArray<string>, streams: Streams): number => {

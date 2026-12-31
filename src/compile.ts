@@ -27,7 +27,7 @@ const nivoPath = (from: string): string => from.replace(/\.nivo$/u, ".ts")
 
 const emit = (source: Source, tree: Tree): Out => {
     const out = new Out()
-    const context: Context = { source, out, namespace: tree.namespace?.text, taken: new Set() }
+    const context: Context = { source, out, namespace: tree.namespace?.text, taken: new Map() }
     let imported = false
     for (const item of tree.items) {
         if (item.type !== "use") continue

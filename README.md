@@ -6,6 +6,8 @@ that extends the classes of the NIVO SDK, so the SDK and TypeScript check it as 
 
 The examples below are about an invented spa.
 
+The whole grammar is on one page: [docs/GRAMMAR.md](docs/GRAMMAR.md).
+
 ## A short tour
 
 Left of `=` is NIVO, right of `=` is a TypeScript expression. The one addition is a span: `5s`, `30m`, `12h`, `2d`.
@@ -136,14 +138,26 @@ The compiler can be used from code: `compile(text, { fileName })` gives `{ code,
 npm test
 ```
 
-## What is not there yet
+## What works
 
-- Nothing is published to npm. The example package needs a version of the NIVO SDK that is not on npm yet.
+- Every block of a package: the declarations, record tables, events, cells, workflows with all their steps, doors and triggers.
+- `compile` with source maps, `check` with every fault at its line in the `.nivo` file, `fmt`.
+- A package written wholly in `.nivo` type-checks against the SDK and is built by the SDK's own package build.
+
+## What does not work yet
+
+- `nivo check` does not run the rules of the package build. A package it passes may still be refused by `nivoos package build`
+  (a default in a door's data, an icon that does not exist, a callee missing from `reads`, text built in a step's `input`, …).
+  Those refusals name the workflow and the step class, not the line of the `.nivo` file.
+- While a `.nivo` file has a fault of its own, `check` shows those faults only; types are checked when they are mended.
+- Nothing is published to npm. A package needs a version of the NIVO SDK that is not on npm yet.
 - Flow tests (`test Name of Workflow { run name { ... } }`) compile, but only an SDK that has `FlowTest` can check and run them.
-- No editor support: no highlighting, no language server.
+- No language server.
 - A block on one line may hold one member only.
 - `#` starts a comment only on a line of its own; after a value, use `//`.
 - Step names are unique within a file, so two workflows in one file cannot both have a step `done`.
 - TypeScript files import `./x.ts`, not `./x.nivo`.
-- Source maps are written, but the tools that build a package do not read them: their faults point at the generated file.
-  Use `nivo check` first.
+
+## Licence
+
+No licence is chosen yet: all rights reserved.
