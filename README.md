@@ -8,6 +8,43 @@ The examples below are about an invented spa.
 
 The whole grammar is on one page: [docs/GRAMMAR.md](docs/GRAMMAR.md).
 
+## TypeScript or .nivo, whichever you like
+
+Both are first class. A package may be written wholly in TypeScript, wholly in `.nivo`, or in both, file by file: they use each
+other's names and end as the same package. Nobody has to move a TypeScript package to `.nivo`.
+
+The same two declarations, first in `.nivo`:
+
+```nivo
+policy ApprovesRefunds {
+    title   = { vi: "Duyệt hoàn tiền", en: "Approve refunds" }
+    extends = ["staff"]
+}
+
+object Visit {
+    title = { vi: "Lịch hẹn", en: "Visit" }
+    field guest { vi: "Khách", en: "Guest" } indexed = text(1, 120)
+}
+```
+
+and in TypeScript:
+
+```ts
+import { NivoField, NivoObject, Policy } from "@starci/nivoos-sdk"
+import { z } from "zod"
+
+export class ApprovesRefunds extends Policy({
+    key: "approves-refunds",
+    title: { vi: "Duyệt hoàn tiền", en: "Approve refunds" },
+    extends: ["staff"],
+}) {}
+
+export class Visit extends NivoObject({ key: "spa.visit", title: { vi: "Lịch hẹn", en: "Visit" } }) {
+    @NivoField(z.string().min(1).max(120), { indexed: true, title: { vi: "Khách", en: "Guest" } })
+    guest!: string
+}
+```
+
 ## A short tour
 
 Left of `=` is NIVO, right of `=` is a TypeScript expression. The one addition is a span: `5s`, `30m`, `12h`, `2d`.
