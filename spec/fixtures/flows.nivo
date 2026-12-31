@@ -1,0 +1,225 @@
+# Workflows of an invented spa: every step, door and trigger.
+namespace spa
+
+use Visit, VisitDone, ApprovesRefunds from "./declarations.nivo"
+
+type Wish {
+    guest  = text(1, 120)
+    people = int(1, 8)
+    urgent = bool(false)
+}
+
+cell keep-visit {
+    version = 1
+    title   = { vi: "Ghi lịch", en: "Keep the visit" }
+    icon    = "write-data"
+    input {
+        guest  = text(1, 120)
+        people = int(1, 8)
+    }
+    output {
+        code = text(20)
+    }
+    reads    = []
+    mutation = "object.create"
+
+    run(input, reach) {
+        const code = `V-${reach.facts.at.slice(0, 10)}`
+        const { error } = reach.objects(Visit).create({ guest: input.guest, code, people: input.people, price: 0, paid: false, note: null, state: "booked" })
+        if (error) throw error
+        return { code }
+    }
+}
+
+workflow note-kept {
+    version     = 1
+    title       = { vi: "Ghi nhận", en: "Note it" }
+    description = { vi: "Ghi một lượt.", en: "Notes one visit." }
+    icon        = "record"
+    subject     = Subject.each
+    state {
+        guest = text(1, 120)
+    }
+
+    step note {
+        title = { vi: "Ghi", en: "Note" }
+        door {
+            data  = Wish
+            title = { vi: "Ghi một lượt", en: "Note a visit" }
+            fill(s, input) { s.guest = input.guest }
+        }
+        cell     = note-guest
+        version  = 1
+        icon     = "record"
+        input {
+            guest = state.guest
+        }
+        output {
+            noted = bool()
+        }
+        reads    = []
+        mutation = "none"
+
+        run(input) {
+            return { noted: input.guest !== "" }
+        }
+
+        next = noted
+    }
+
+    end noted = { vi: "Đã ghi", en: "Noted" }
+}
+
+workflow book-visit {
+    version     = 1
+    title       = { vi: "Đặt lịch", en: "Book a visit" }
+    description = { vi: "Nhận yêu cầu, hỏi người khi đông.", en: "Takes a wish and asks a person when it is large." }
+    icon        = "take-order"
+    subject     = Subject.each
+    state {
+        guest  = text(1, 120)
+        people = int(1, 8)
+        urgent = bool(false)
+        queue  = list(Wish, 20)
+        current = Wish
+        kept   = z.strictObject({ code: text(20) })
+        noted  = ended(z.strictObject({}))
+    }
+
+    step begin {
+        title = { vi: "Nhận yêu cầu", en: "Receive" }
+        door {
+            data      = Wish
+            title     = { vi: "Đặt lịch", en: "Book" }
+            whenToUse = "When a guest wants to come."
+            collect   = queue
+            on event VisitDone {
+                only = event.kind === "call"
+                map  = { guest: event.of, people: 1, urgent: false }
+            }
+            on schedule Cron.daily("08:00") {
+                map = { guest: `daily ${tick.day}`, people: 1, urgent: false }
+            }
+            on command "book" {
+                map = { guest: command.text, people: 1, urgent: true }
+            }
+            on webhook "book" {
+                body = z.strictObject({ id: z.string().max(60), guest: z.string().max(120) })
+                once = body.id
+                map  = { guest: body.guest, people: 2, urgent: false }
+            }
+        }
+        cell    = read-wish
+        version = 1
+        icon    = "record"
+        input {
+            guest  = state.queue[0].guest
+            people = state.queue[0].people
+            most   = of(int(0), state.queue.length)
+            source = "door"
+        }
+        output {
+            guest  = text(1, 120)
+            people = int(1, 8)
+            urgent = bool()
+        }
+        reads    = []
+        mutation = "none"
+
+        run(input) {
+            return { guest: input.guest, people: input.people, urgent: input.most > 1 }
+        }
+
+        next = large
+    }
+
+    if large {
+        title = { vi: "Đông khách không?", en: "A large party?" }
+        when  = state.queue[0].people > 4
+        yes   -> confirm { vi: "Đông", en: "Large" }
+        no    -> each-wish
+    }
+
+    ask confirm {
+        title = { vi: "Nhận đoàn đông?", en: "Take the large party?" }
+        by    = [ApprovesRefunds]
+
+        choice yes = { vi: "Nhận", en: "Take it" }
+        choice no  = { vi: "Từ chối", en: "Refuse" }
+
+        row { vi: "Khách", en: "Guest" } = state.queue[0].guest
+
+        timeout = 12h
+        next    = after-confirm
+    }
+
+    after after-confirm {
+        title   = { vi: "Có nhận không?", en: "Taken?" }
+        of      = confirm
+        yes     -> each-wish
+        no      -> refused
+        timeout -> late
+    }
+
+    loop each-wish {
+        title = { vi: "Từng yêu cầu", en: "Each wish" }
+        over  = state.queue
+        item  = current
+        max   = 20
+        body  = keep
+        next  = pause
+    }
+
+    step keep {
+        title = { vi: "Ghi lịch", en: "Keep it" }
+        call  = KeepVisit { guest: state.current.guest, people: state.current.people }
+        into  = kept
+        next  = each-wish
+    }
+
+    wait pause {
+        title   = { vi: "Chờ khách xong", en: "Wait for the visit" }
+        take VisitDone {
+            only = event.kind === "visit"
+            write(state, event) { state.kept = { code: event.of } }
+        }
+        timeout = 2d
+        next    = after-pause
+    }
+
+    after after-pause {
+        title   = { vi: "Xong chưa?", en: "Done?" }
+        of      = pause
+        done    -> by-size
+        timeout -> late
+    }
+
+    switch by-size {
+        title     = { vi: "Loại nào?", en: "Which kind?" }
+        value     = state.kept.code
+        "vip"     -> tell
+        otherwise -> done
+    }
+
+    call tell {
+        title = { vi: "Báo cùng lúc", en: "Tell at once" }
+        start noted = NoteKept { guest: state.guest, people: 1, urgent: false } if state.guest !== ""
+        timeout = 1d
+        next    = done
+    }
+
+    end done    = { vi: "Đã đặt", en: "Booked" }
+    end refused = { vi: "Đã từ chối", en: "Refused" }
+    end late {
+        title = { vi: "Quá hạn", en: "Late" }
+    }
+}
+
+test NoteKeptTest of NoteKept {
+    run notes {
+        title = { vi: "Ghi được", en: "Notes" }
+        start = opens(Note, { guest: "A", people: 1, urgent: false })
+        end   = Noted
+        calls = []
+    }
+}

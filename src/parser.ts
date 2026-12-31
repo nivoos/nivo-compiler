@@ -20,6 +20,8 @@ interface Line {
 class Parser {
     private next = 0
     private unclosedReported = false
+    /** Set while the one member of a `{ member }` line is read: its closing brace may follow it. */
+    private oneLine = false
 
     constructor(private readonly source: Source) {}
 
@@ -59,6 +61,7 @@ class Parser {
         this.consume(offset)
         if (broken) return
         const rest = this.source.text.slice(offset, this.source.lineEnd(this.source.lineIndex(offset)))
+        if (this.oneLine && /^\s*\}\s*(?:(?:\/\/|#).*)?$/u.test(rest)) return
         const extra = /^(\s*;?\s*)(?!\/\/|#|\/\*)(\S)/u.exec(rest)
         if (extra !== null) this.source.report(offset + (extra[1]?.length ?? 0), Code.TrailingText, "nothing may follow here on the same line")
     }
@@ -106,9 +109,10 @@ class Parser {
             .map((each) => each.trim())
             .filter((each) => each !== "")
             .map((each) => {
-                const name = this.name(line, each, search)
+                const [, original = each, local] = /^([\w$]+)\s+as\s+([\w$]+)$/u.exec(each) ?? []
+                const name = this.name(line, original, search)
                 search = line.text.indexOf(each, search) + each.length
-                return name
+                return local === undefined ? name : { ...name, as: this.name(line, local, line.text.indexOf(each) + original.length) }
             })
         const from = (match[3] ?? "").slice(1, -1)
         items.push({ type: "use", names, from: this.name(line, from, search), typeOnly: match[1] !== undefined, at: line.at })
@@ -144,6 +148,16 @@ class Parser {
         const rest = line.text.slice(brace + 1).trim()
         this.consume(line.at)
         if (/^\}\s*(?:(?:\/\/|#).*)?$/u.test(rest)) return []
+        const inner = /^(.*\S)\s*\}\s*(?:(?:\/\/|#)[^}]*)?$/u.exec(rest)
+        if (inner !== null && depth < MAX_DEPTH && !this.oneLine) {
+            const at = line.at + line.text.indexOf(rest, brace + 1)
+            const head = this.next
+            this.oneLine = true
+            const node = this.member({ index: line.index, at, indent: line.indent, text: line.text.slice(at - line.at) }, depth + 1)
+            this.oneLine = false
+            this.next = head
+            return node === undefined ? [] : [node]
+        }
         if (rest !== "" && !/^(?:\/\/|#)/u.test(rest)) {
             this.source.report(line.at + brace + 1, Code.TrailingText, "members of a block stand on their own lines")
         }
@@ -174,12 +188,11 @@ class Parser {
         match = new RegExp(`^(${NAME})\\s*\\(([^()]*)\\)\\s*\\{`, "u").exec(text)
         if (match !== null) {
             const open = at + match[0].length - 1
-            const body = bodyAt(this.source, open, line.indent, match[1] ?? "")
-            if (body === undefined) {
-                this.skipTo(line)
-                return undefined
-            }
-            this.finish(body.close + 1, body.broken)
+            const found = bodyAt(this.source, open, line.indent, match[1] ?? "")
+            // An unclosed body is told once; the member still stands, so nothing says it is missing.
+            const body = found ?? { open, close: open, broken: true }
+            if (found === undefined) this.skipTo(line)
+            else this.finish(body.close + 1, body.broken)
             const start = at + text.indexOf("(") + 1
             return { type: "code", name: this.name(line, match[1] ?? ""), params: { start, end: start + (match[2]?.length ?? 0) }, body, at }
         }

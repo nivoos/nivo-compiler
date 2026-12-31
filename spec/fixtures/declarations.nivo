@@ -1,0 +1,169 @@
+# Every kind of declaration, for an invented spa.
+namespace spa
+
+use NoteKept from "./flows.nivo"
+
+department FrontDesk {
+    title = { vi: "Lễ tân", en: "Front desk" }
+}
+
+policy ApprovesRefunds {
+    title       = { vi: "Duyệt hoàn tiền", en: "Approve refunds" }
+    description = "May approve a refund."
+    extends     = ["staff"]
+}
+
+user Manager {
+    email      = secret("SPA_MANAGER_EMAIL")
+    role       = "manager"
+    department = FrontDesk
+    policies   = [ApprovesRefunds]
+}
+
+export const USERS = [Manager]
+
+object Visit {
+    title = { vi: "Lịch hẹn", en: "Visit" }
+    field guest { vi: "Khách", en: "Guest" } indexed = text(1, 120)
+    field code { vi: "Mã", en: "Code" } unique = text(1, 20)
+    field people { vi: "Số người", en: "People" } = int(1, 8)
+    field price { vi: "Giá", en: "Price" } = money(0)
+    field paid { vi: "Đã trả", en: "Paid" } = bool()
+    field note { vi: "Ghi chú", en: "Note" } = text(200).nullable()
+    field state { vi: "Trạng thái", en: "State" } indexed {
+        booked = { vi: "Đã đặt", en: "Booked" }
+        done   = { vi: "Xong", en: "Done" }
+    }
+}
+
+records StarterVisits of Visit {
+    by       = "code"
+    onDeploy = "create-missing"
+    rows     = [{ guest: "Khách mẫu", code: "V-1", people: 1, price: 0, paid: false, note: null, state: "booked" }]
+}
+
+event VisitDone {
+    version = 1
+    title   = { vi: "Xong một lượt", en: "A visit is done" }
+    data {
+        kind = one_of("visit", "call")
+        of   = text(10000)
+    }
+}
+
+metric VisitsDone {
+    from      = VisitDone
+    label     = { vi: "Lượt đã xong", en: "Visits done" }
+    aggregate = "sum"
+}
+
+tab VisitsTab {
+    key   = "visits"
+    title = { vi: "Lịch hẹn", en: "Visits" }
+    view  = views.runs({ workflow: NoteKept })
+}
+
+workbench DeskBench {
+    tabs         = [VisitsTab]
+    waitingCount = { approvals: true }
+}
+
+openai-key SpaChat {
+    key = secret("SPA_OPENAI_KEY")
+}
+
+local-embeddings SpaEmbeddings {
+    baseUrl    = "http://127.0.0.1:11434/v1"
+    model      = "embedding-model"
+    dimensions = 1024
+    key        = secret("SPA_EMBEDDINGS_KEY")
+}
+
+document About {
+    area  = "public"
+    title = { vi: "Giới thiệu", en: "About" }
+    text  = "An invented spa that opens from nine to nine."
+}
+
+agent-document Voice {
+    kind  = "voice"
+    title = { vi: "Giọng nói", en: "Voice" }
+    text  = "Short and polite."
+}
+
+agent Desk {
+    version     = 1
+    title       = { vi: "Lễ tân", en: "Desk" }
+    role        = { vi: "Nhận lịch hẹn", en: "Takes visits" }
+    department  = FrontDesk
+    policies    = []
+    brain       = []
+    workflows   = [NoteKept]
+    providers   = []
+    cardFigures = [
+        { key: "a", label: { vi: "Đã xong", en: "Done" }, metric: VisitsDone, goodWhen: "up" },
+        { key: "b", label: { vi: "Tuần", en: "Week" }, metric: VisitsDone, goodWhen: "up" },
+        { key: "c", label: { vi: "Tháng", en: "Month" }, metric: VisitsDone, goodWhen: "up" },
+    ]
+    workbench   = DeskBench
+}
+
+number-tile VisitsTile {
+    title  = { vi: "Lượt", en: "Visits" }
+    link   = { agent: Desk, tab: VisitsTab }
+    metric = { key: "visits", title: { vi: "Lượt", en: "Visits" }, object: Visit, op: "count", format: "number" }
+}
+
+room DeskRoom {
+    name    = "Front desk"
+    purpose = "Where guests are talked about."
+    agents  = [Desk]
+}
+
+harness SpaHarness {
+    instructions = [
+        "This is an invented spa.",
+        "Be short.",
+    ].join("\n")
+}
+
+journey GuestJourney {
+    title     = { vi: "Khách", en: "Guest" }
+    isDefault = true
+    stages    = [
+        { stage: "new", title: { vi: "Mới", en: "New" } },
+        { stage: "won", title: { vi: "Đã đến", en: "Came" } },
+        { stage: "lost", title: { vi: "Không đến", en: "Lost" } },
+    ]
+}
+
+website SpaSite {
+    title  = { vi: "Spa", en: "Spa" }
+    source = "./sites/spa"
+}
+
+task OpeningHours {
+    title     = { vi: "Ghi giờ mở cửa", en: "Write the opening hours" }
+    dueInDays = 3
+}
+
+workspace SpaWorkspace {
+    title        = { vi: "Spa mẫu", en: "Sample spa" }
+    brand        = { accent: "#1464F4", theme: "system" }
+    locale       = { timeZone: "Asia/Ho_Chi_Minh", language: "vi" }
+    departments  = [FrontDesk]
+    agents       = [Desk]
+    users        = USERS
+    rooms        = [DeskRoom]
+    brain        = [About]
+    objects      = [Visit]
+    records      = [StarterVisits]
+    harness      = SpaHarness
+    websites     = [SpaSite]
+    leadJourneys = [GuestJourney]
+    starterTasks = [OpeningHours]
+    ai           = {
+        chat:       [SpaChat],
+        embeddings: SpaEmbeddings,
+    }
+}

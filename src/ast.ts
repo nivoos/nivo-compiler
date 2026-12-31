@@ -94,7 +94,7 @@ export type Node = Block | Assign | Call | Code | Road | Field | Row | Entry | S
 
 export interface Use {
     readonly type: "use"
-    readonly names: ReadonlyArray<Name>
+    readonly names: ReadonlyArray<Name & { readonly as?: Name }>
     readonly from: Name
     readonly typeOnly: boolean
     readonly at: number

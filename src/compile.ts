@@ -31,8 +31,8 @@ const emit = (source: Source, tree: Tree): Out => {
     let imported = false
     for (const item of tree.items) {
         if (item.type !== "use") continue
-        for (const name of item.names) claim(context, name)
-        const names = item.names.map((name) => name.text).join(", ")
+        for (const name of item.names) claim(context, name.as ?? name)
+        const names = item.names.map((name) => (name.as === undefined ? name.text : `${name.text} as ${name.as.text}`)).join(", ")
         out.line(`import ${item.typeOnly ? "type " : ""}{ ${names} } from ${JSON.stringify(nivoPath(item.from.text))}`, item.at)
         imported = true
     }

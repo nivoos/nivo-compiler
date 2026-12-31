@@ -64,6 +64,11 @@ export class Source {
     }
 
     internal(error: unknown): void {
+        // TypeScript's parser walks by recursion: brackets nested by the thousand end its stack.
+        if (error instanceof RangeError && /call stack/iu.test(error.message)) {
+            this.report(0, Code.TooDeep, "something here is nested too deeply to be read")
+            return
+        }
         this.report(0, Code.Internal, `the compiler failed on this file: ${error instanceof Error ? error.message : String(error)}`)
     }
 }

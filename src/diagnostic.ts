@@ -24,6 +24,7 @@ export const Code = {
     UnknownState: "NV206",
     NeedsType: "NV207",
     NameClash: "NV208",
+    TooDeep: "NV209",
     Internal: "NV900",
 } as const
 
