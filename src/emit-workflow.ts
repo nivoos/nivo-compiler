@@ -1,6 +1,6 @@
 /** A workflow: its cells, its state, one class for each step and end, and the workflow class. */
 import ts from "typescript"
-import type { Assign, Block, Call, Code as CodeNode, Entry as EntryNode, Name, Node, Road, Row, Source as Trigger, Start } from "./ast.js"
+import type { Assign, Block, Call, Code as CodeNode, Entry as EntryNode, Name, Node, Road, Row, Start, Trigger } from "./ast.js"
 import { Code } from "./diagnostic.js"
 import {
     bodyPieces,

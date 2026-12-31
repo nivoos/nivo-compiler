@@ -81,7 +81,7 @@ export interface Start {
     readonly at: number
 }
 /** `on <source> ...`, `take Event`, `becomes Record when condition`, with their members. */
-export interface Source {
+export interface Trigger {
     readonly type: "source"
     readonly word: "on" | "take" | "becomes"
     readonly source: "event" | "schedule" | "command" | "webhook" | "becomes" | "take"
@@ -90,7 +90,7 @@ export interface Source {
     readonly children: ReadonlyArray<Node>
     readonly at: number
 }
-export type Node = Block | Assign | Call | Code | Road | Field | Row | Entry | Start | Source
+export type Node = Block | Assign | Call | Code | Road | Field | Row | Entry | Start | Trigger
 
 export interface Use {
     readonly type: "use"
